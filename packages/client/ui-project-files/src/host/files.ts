@@ -275,3 +275,97 @@ export async function readProjectFile(
   const content = truncated ? text.replace(/\uFFFD+$/, '') : text
   return { path, content, truncated, size: stat.size }
 }
+
+/** Image content-type by file extension (null for non-media files). */
+export function mediaContentType(path: string): string | null {
+  const base = path.split(/[\\/]/).pop() ?? ''
+  const dot = base.lastIndexOf('.')
+  if (dot <= 0) return null
+  const ext = base.slice(dot + 1).toLowerCase()
+  const table: Record<string, string> = {
+    png: 'image/png',
+    jpg: 'image/jpeg', jpeg: 'image/jpeg',
+    gif: 'image/gif',
+    webp: 'image/webp',
+    svg: 'image/svg+xml',
+    bmp: 'image/bmp',
+    ico: 'image/x-icon',
+    avif: 'image/avif',
+    apng: 'image/apng',
+    tif: 'image/tiff', tiff: 'image/tiff',
+  }
+  return table[ext] ?? null
+}
+
+/** Raw bytes of a media file (used by the image-preview endpoint). */
+export interface ProjectFileMedia {
+  path: string
+  /** Raw file bytes (uncorrupted, unlike a UTF-8 text decode). */
+  content: Buffer
+  /** Total file size in bytes. */
+  size: number
+  /** True when the file exceeds `maxBytes` (caller rejects/oversizes). */
+  oversized: boolean
+}
+
+/**
+ * Read a media file's raw bytes inside a project root, bounded. Reuses the
+ * same containment + access checks as `readProjectFile` but returns the
+ * untranslated bytes so binary assets (images) preview correctly.
+ * @param root - the project root (containment anchor).
+ * @param path - the absolute file to read (must be inside `root`).
+ * @param maxBytes - byte cap; files larger than this are returned whole but
+ * flagged `oversized` so the caller can decide how to handle them.
+ * @returns the raw bytes plus size and oversize facts.
+ * @throws {ProjectFilesError} bad-path / outside-root / not-found / not-a-file / unreadable.
+ */
+export async function readProjectFileMedia(
+  root: string,
+  path: string,
+  maxBytes: number,
+): Promise<ProjectFileMedia> {
+  if (!isAbsolute(path)) {
+    throw new ProjectFilesError('bad-path', path, `read target is not an absolute path: ${JSON.stringify(path)}`)
+  }
+  if (!await containedIn(root, path)) {
+    throw new ProjectFilesError('outside-root', path, `read target is outside the project root: ${path}`)
+  }
+  let stat
+  try {
+    stat = await lstat(path)
+  } catch (error) {
+    if (errnoCode(error) === 'ENOENT') {
+      throw new ProjectFilesError('not-found', path, `cannot read ${path}: no such file`)
+    }
+    throw new ProjectFilesError('unreadable', path, `cannot stat ${path}: ${String(error)}`)
+  }
+  if (stat.isDirectory()) {
+    throw new ProjectFilesError('not-a-file', path, `cannot read ${path}: is a directory`)
+  }
+  try {
+    await access(path, fsConstants.R_OK)
+  } catch {
+    throw new ProjectFilesError('unreadable', path, `cannot read ${path}: permission denied`)
+  }
+  const limit = Math.max(1, Math.floor(maxBytes))
+  let buffer: Buffer
+  let oversized = false
+  try {
+    const handle = await open(path, 'r')
+    try {
+      const probe = Buffer.allocUnsafe(limit + 1)
+      const { bytesRead } = await handle.read(probe, 0, limit + 1, 0)
+      if (bytesRead > limit) {
+        buffer = probe.subarray(0, limit)
+        oversized = true
+      } else {
+        buffer = probe.subarray(0, bytesRead)
+      }
+    } finally {
+      await handle.close()
+    }
+  } catch (error) {
+    throw new ProjectFilesError('unreadable', path, `cannot read ${path}: ${String(error)}`)
+  }
+  return { path, content: buffer, size: stat.size, oversized }
+}

@@ -19,6 +19,8 @@ export type ProjectFilesKey =
   | 'preview.truncated'
   | 'preview.lineCount'
   | 'preview.binary'
+  | 'preview.imageSize'
+  | 'preview.imageTruncated'
   | 'actions.insertPath'
   | 'actions.insertSelection'
   | 'actions.insertFile'
@@ -54,6 +56,8 @@ export const zh: Record<ProjectFilesKey, string> = {
   'preview.truncated': '（文件较大，仅显示前一部分）',
   'preview.lineCount': '{name} — {count} 行',
   'preview.binary': '（二进制文件，无法预览文本）',
+  'preview.imageSize': '{size} KB',
+  'preview.imageTruncated': '（图片较大，仅显示预览，未完整加载）',
   'actions.insertPath': '插入路径',
   'actions.insertSelection': '插入选中行',
   'actions.insertFile': '插入文件内容',
@@ -83,6 +87,8 @@ export const en: Record<ProjectFilesKey, string> = {
   'preview.truncated': '(large file — showing the beginning only)',
   'preview.lineCount': '{name} — {count} lines',
   'preview.binary': '(binary file — no text preview)',
+  'preview.imageSize': '{size} KB',
+  'preview.imageTruncated': '(large image — preview only, not fully loaded)',
   'actions.insertPath': 'Insert path',
   'actions.insertSelection': 'Insert selected lines',
   'actions.insertFile': 'Insert file content',

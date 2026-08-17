@@ -17,8 +17,12 @@ import z from '@deepseek-ai/schemastery'
 // Empty type import carries the webServer Context merge.
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import {
-  DEFAULT_MAX_READ_BYTES, listProjectLevel, ProjectFilesError, readProjectFile, resolveReadLimit,
+  DEFAULT_MAX_READ_BYTES, listProjectLevel, mediaContentType, ProjectFilesError, readProjectFile,
+  readProjectFileMedia, resolveReadLimit,
 } from './host/files.ts'
+
+/** Default byte cap for one media (image) preview read. */
+export const DEFAULT_MAX_IMAGE_BYTES = 20 * 1024 * 1024
 
 /** Stable Cordis plugin name. */
 export const name = 'client-ui-project-files'
@@ -39,6 +43,8 @@ export interface Config {
   trustedHosts?: string[]
   /** Byte cap for one file read (clamped to the host backend's ceiling). */
   maxReadBytes?: number
+  /** Byte cap for one media (image) preview read. */
+  maxImageBytes?: number
   /** Row cap for one directory level. */
   maxListEntries?: number
 }
@@ -46,6 +52,7 @@ export interface Config {
 export const Config: z<Config> = z.object({
   trustedHosts: z.array(String).default([]),
   maxReadBytes: z.natural().min(1).default(DEFAULT_MAX_READ_BYTES),
+  maxImageBytes: z.natural().min(1).default(DEFAULT_MAX_IMAGE_BYTES),
   maxListEntries: z.natural().min(1).default(5_000),
 })
 
@@ -130,6 +137,7 @@ function param(url: URL, key: string): string | undefined {
 export function apply(ctx: Context, config?: Config): void {
   const trustedHosts = [...(config?.trustedHosts ?? []), ...(ctx.get('webRuntime')?.trustedHosts ?? [])]
   const maxReadBytes = config?.maxReadBytes ?? DEFAULT_MAX_READ_BYTES
+  const maxImageBytes = config?.maxImageBytes ?? DEFAULT_MAX_IMAGE_BYTES
   const maxListEntries = config?.maxListEntries ?? 5_000
 
   const route: WebRoute = {
@@ -175,6 +183,29 @@ export function apply(ctx: Context, config?: Config): void {
             return
           }
           writeJson(res, 200, content)
+          return
+        }
+        if (pathname === `${ROUTE_PREFIX}/raw`) {
+          const contentType = mediaContentType(target)
+          if (contentType === null) {
+            writeError(res, 415, 'not-media', `not a previewable media file: ${target}`, target)
+            return
+          }
+          const media = await readProjectFileMedia(root, target, maxImageBytes)
+          if (media.oversized) {
+            writeError(res, 413, 'image-too-large', `image exceeds the preview cap: ${target}`, target)
+            return
+          }
+          res.writeHead(req.method === 'HEAD' ? 204 : 200, {
+            'content-type': contentType,
+            'content-length': String(media.content.length),
+            'cache-control': 'no-store',
+          })
+          if (req.method === 'HEAD') {
+            res.end()
+            return
+          }
+          res.end(media.content)
           return
         }
         writeError(res, 404, 'not-found', `unknown endpoint ${pathname}`)

@@ -4,14 +4,26 @@ import { useMemo } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import type { LineSelection } from './contract.ts'
 import type { NS } from './locales.ts'
+import { highlightLine, type HighlightToken } from './highlight.ts'
+import { languageOf } from './insert.ts'
 import css from './FilePreview.module.css'
 
-/** One resolved file preview (ready state). */
+/** One resolved file preview (ready text state). */
 export interface PreviewData {
   /** Full preview text (possibly truncated by the host). */
   content: string
   /** Whether the host cut the content at the byte cap. */
   truncated: boolean
+}
+
+/** One resolved image preview (a browser object URL). */
+export interface ImageData {
+  /** Object URL of the fetched image bytes. */
+  objectUrl: string
+  /** True when the file exceeds the preview byte cap (image not fully shown). */
+  truncated: boolean
+  /** Total file size in bytes. */
+  size: number
 }
 
 /** Preview status the view computes from its fetch state. */
@@ -20,6 +32,7 @@ export type PreviewStatus =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'ready'; data: PreviewData }
+  | { kind: 'image'; data: ImageData }
 
 /** FilePreview props (pure presentation; the view owns fetching and actions). */
 export interface FilePreviewProps {
@@ -41,13 +54,48 @@ export interface FilePreviewProps {
   t: TranslateNS<typeof NS>
 }
 
-/** Render the line grid of a ready preview. */
+/** Map a highlight kind to its CSS token class ('' for plain). */
+function tokenClass(kind: HighlightToken['kind']): string {
+  switch (kind) {
+    case 'comment': return css.tokenComment ?? ''
+    case 'string': return css.tokenString ?? ''
+    case 'number': return css.tokenNumber ?? ''
+    case 'keyword': return css.tokenKeyword ?? ''
+    case 'boolean': return css.tokenBoolean ?? ''
+    case 'function': return css.tokenFunction ?? ''
+    case 'type': return css.tokenType ?? ''
+    case 'operator': return css.tokenOperator ?? ''
+    case 'punct': return css.tokenPunct ?? ''
+    default: return ''
+  }
+}
+
+/** Render one line's code, colorized when a fence language is known. */
+function LineCode({ text, language }: { text: string; language: string }) {
+  const tokens = useMemo(() => highlightLine(text, language), [text, language])
+  return (
+    <code className={css.lineCode}>
+      {tokens.length === 0
+        ? null
+        : tokens.map((token, index) => {
+          const cls = tokenClass(token.kind)
+          return cls === ''
+            ? <span key={index}>{token.text}</span>
+            : <span key={index} className={cls}>{token.text}</span>
+        })}
+    </code>
+  )
+}
+
+/** Render the line grid of a ready text preview. */
 function LineGrid({
   lines,
+  language,
   selection,
   onSelectLines,
 }: {
   lines: readonly string[]
+  language: string
   selection: LineSelection | null
   onSelectLines: (selection: LineSelection | null) => void
 }) {
@@ -82,7 +130,7 @@ function LineGrid({
             onClick={(event) => { toggle(number, event.shiftKey) }}
           >
             <span className={css.lineNumber} aria-hidden="true">{number}</span>
-            <code className={css.lineCode}>{line === '' ? '\u00A0' : line}</code>
+            <LineCode text={line === '' ? '\u00A0' : line} language={language} />
           </div>
         )
       })}
@@ -90,10 +138,24 @@ function LineGrid({
   )
 }
 
+/** Render a fetched image preview. */
+function ImagePane({ data, t }: { data: ImageData; t: TranslateNS<typeof NS> }) {
+  return (
+    <div className={css.imageWrap}>
+      <div className={css.imageMeta}>
+        {data.size > 0 ? t('preview.imageSize', { size: String(Math.round(data.size / 1024)) }) : ''}
+        {data.truncated ? ` ${t('preview.imageTruncated')}` : ''}
+      </div>
+      <img className={css.image} src={data.objectUrl} alt="" draggable={false} />
+    </div>
+  )
+}
+
 /**
- * Render the file preview pane: a header row plus the line grid. Clicking a
- * line selects it (the whole row is the hit target); shift-click extends the
- * range; clicking the same single line again clears the selection.
+ * Render the file preview pane: a header row plus either a line grid or an
+ * embedded image. Clicking a line selects it (the whole row is the hit
+ * target); shift-click extends the range; clicking the same single line
+ * again clears the selection. Right-click opens the insert menu.
  * @param props - preview inputs.
  * @returns the pane element.
  */
@@ -107,6 +169,7 @@ export function FilePreview({
   onContextMenu,
   t,
 }: FilePreviewProps) {
+  const language = useMemo(() => languageOf(path), [path])
   const lines = useMemo(
     () => (status.kind === 'ready' ? status.data.content.split('\n') : []),
     [status],
@@ -153,8 +216,9 @@ export function FilePreview({
         {status.kind === 'idle' && <div className={css.bodyHint}>{t('preview.noSelection')}</div>}
         {status.kind === 'loading' && <div className={css.bodyHint}>…</div>}
         {status.kind === 'error' && <div className={css.bodyHint}>{t('preview.loadFailed')}: {status.message}</div>}
+        {status.kind === 'image' && <ImagePane data={status.data} t={t} />}
         {status.kind === 'ready' && (
-          <LineGrid lines={lines} selection={selection} onSelectLines={onSelectLines} />
+          <LineGrid lines={lines} language={language} selection={selection} onSelectLines={onSelectLines} />
         )}
       </div>
     </div>

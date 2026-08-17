@@ -9,11 +9,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Menu, type MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives'
 import { FilePreview, type PreviewStatus } from './FilePreview.tsx'
 import { FileTreeNode, type LevelLoader, type TreeRowKind } from './FileTree.tsx'
-import { readProjectFile } from './fs-client.ts'
 import {
-  appendToDraft, buildFileInsertion, buildLinesInsertion, buildPathInsertion, looksBinary,
+  listProjectLevel as listLevel, readProjectFile, readProjectFileRaw,
+} from './fs-client.ts'
+import {
+  appendToDraft, buildFileInsertion, buildLinesInsertion, buildPathInsertion, isMediaPath, looksBinary,
 } from './insert.ts'
-import { listProjectLevel as listLevel } from './fs-client.ts'
 import type { ProjectFilesViewProps } from './contract.ts'
 import css from './ProjectFilesView.module.css'
 
@@ -58,14 +59,45 @@ export function ProjectFilesView(props: ProjectFilesViewProps) {
   }, [root, actions])
 
   // ── preview content fetch (bounded by the host; refetch per file) ────────
+  // Image files load raw bytes into an object URL; other files load as text.
   const [preview, setPreview] = useState<PreviewStatus>({ kind: 'idle' })
+  const objectUrlRef = useRef<string | null>(null)
+  const revokeObjectUrl = (): void => {
+    if (objectUrlRef.current !== null) {
+      URL.revokeObjectURL(objectUrlRef.current)
+      objectUrlRef.current = null
+    }
+  }
+  useEffect(() => () => { revokeObjectUrl() }, [])
+
+  const currentIsImage = selectedPath !== '' && isMediaPath(selectedPath)
+
   useEffect(() => {
+    revokeObjectUrl()
     if (root === '' || selectedPath === '') {
       setPreview({ kind: 'idle' })
       return
     }
     const controller = new AbortController()
     setPreview({ kind: 'loading' })
+    if (isMediaPath(selectedPath)) {
+      readProjectFileRaw(root, selectedPath, controller.signal)
+        .then(({ blob, size }) => {
+          if (controller.signal.aborted) return
+          const url = URL.createObjectURL(blob)
+          objectUrlRef.current = url
+          setPreview({ kind: 'image', data: { objectUrl: url, truncated: false, size } })
+        })
+        .catch((error: unknown) => {
+          if (!controller.signal.aborted) {
+            setPreview({
+              kind: 'error',
+              message: error instanceof Error ? error.message : String(error),
+            })
+          }
+        })
+      return () => { controller.abort() }
+    }
     readProjectFile(root, selectedPath, controller.signal)
       .then((content) => {
         if (!controller.signal.aborted) {
@@ -170,6 +202,7 @@ export function ProjectFilesView(props: ProjectFilesViewProps) {
 
   const menuItems = useMemo<readonly MenuEntry[]>(() => {
     if (menu === null) return []
+    const targetIsCurrentImage = menu.path === selectedPath && currentIsImage
     const entries: MenuEntry[] = [{ type: 'label', id: 'menu.title', text: t('menu.title') }]
     entries.push({ id: 'insertPath', label: t('actions.insertPath') })
     if (menu.kind !== 'dir') {
@@ -178,13 +211,17 @@ export function ProjectFilesView(props: ProjectFilesViewProps) {
         label: t('actions.insertSelection'),
         disabled: menu.kind === 'file' && menu.path !== selectedPath
           ? true
-          : selection === null || preview.kind !== 'ready',
+          : (targetIsCurrentImage || selection === null || preview.kind !== 'ready'),
       })
-      entries.push({ id: 'insertFile', label: t('actions.insertFile') })
+      entries.push({
+        id: 'insertFile',
+        label: t('actions.insertFile'),
+        disabled: targetIsCurrentImage,
+      })
     }
     entries.push({ id: 'openPath', label: t('actions.openPath') })
     return entries
-  }, [menu, selectedPath, selection, preview, t])
+  }, [menu, selectedPath, currentIsImage, selection, preview, t])
 
   const name = useMemo(
     () => (selectedPath === '' ? '' : selectedPath.split(/[\\/]/).pop() ?? selectedPath),

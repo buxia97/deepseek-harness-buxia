@@ -137,3 +137,14 @@ export function looksBinary(content: string): boolean {
   }
   return replacement / sample.length > 0.1
 }
+
+const MEDIA_EXTENSIONS = new Set([
+  'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico', 'avif', 'apng', 'tif', 'tiff',
+])
+
+/** Whether a file path is an image that the preview can render inline. */
+export function isMediaPath(path: string): boolean {
+  const base = path.split(/[\\/]/).pop() ?? ''
+  const dot = base.lastIndexOf('.')
+  return dot > 0 && MEDIA_EXTENSIONS.has(base.slice(dot + 1).toLowerCase())
+}

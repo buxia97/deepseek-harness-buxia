@@ -65,3 +65,44 @@ export async function readProjectFile(
 ): Promise<ProjectFileContent> {
   return getJson<ProjectFileContent>(`${READ_ENDPOINT}?${query({ root, path })}`, signal)
 }
+
+/** Result of a raw media (image) fetch. */
+export interface ProjectFileMedia {
+  /** Uncorrupted image bytes. */
+  blob: Blob
+  /** File size in bytes (from the response content-length). */
+  size: number
+}
+
+const RAW_ENDPOINT = '/project-files/raw'
+
+/**
+ * Fetch a media file's raw bytes inside the project root (image preview).
+ * @param root - the project root (containment anchor).
+ * @param path - the absolute media file to read.
+ * @param signal - aborts the request (superseded preview).
+ * @returns the image blob plus its byte size.
+ */
+export async function readProjectFileRaw(
+  root: string,
+  path: string,
+  signal?: AbortSignal,
+): Promise<ProjectFileMedia> {
+  const response = await fetch(`${RAW_ENDPOINT}?${query({ root, path })}`, {
+    headers: { accept: '*/*' },
+    ...signal === undefined ? {} : { signal },
+  })
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as
+      | { error?: { code?: unknown; message?: unknown; path?: unknown } }
+      | null
+    const code = typeof body?.error?.code === 'string' ? body.error.code : `http-${response.status}`
+    const message = typeof body?.error?.message === 'string' ? body.error.message : `HTTP ${response.status}`
+    const p = typeof body?.error?.path === 'string' ? body.error.path : undefined
+    throw new ProjectFilesClientError(code, p, message)
+  }
+  const blob = await response.blob()
+  const length = response.headers.get('content-length')
+  const size = length !== null ? (Number(length) || 0) : blob.size
+  return { blob, size }
+}

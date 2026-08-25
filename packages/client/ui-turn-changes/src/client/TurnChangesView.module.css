@@ -1,0 +1,123 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--dsw-border, rgba(128, 128, 128, 0.25));
+  flex: none;
+}
+
+.title {
+  font-size: 13px;
+  color: var(--dsw-text-primary, inherit);
+}
+
+.refresh {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--dsw-border, rgba(128, 128, 128, 0.35));
+  border-radius: 4px;
+  background: transparent;
+  color: var(--dsw-text-primary, inherit);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.refresh:hover {
+  border-color: var(--dsw-accent, inherit);
+  color: var(--dsw-accent, inherit);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 10px 16px;
+}
+
+.turn {
+  margin-bottom: 12px;
+}
+
+.turnHeader {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.turnTitle {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dsw-text-primary, inherit);
+}
+
+.mode {
+  flex: none;
+  font-size: 11px;
+  color: var(--dsw-text-tertiary, inherit);
+}
+
+.files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 0;
+  min-height: 22px;
+}
+
+.glyph {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  color: var(--dsw-accent, inherit);
+}
+
+.status {
+  flex: none;
+  width: 44px;
+  font-size: 11px;
+  color: var(--dsw-text-tertiary, inherit);
+}
+
+.path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: none;
+  background: transparent;
+  color: var(--dsw-text-primary, inherit);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.path:hover:not(:disabled) {
+  color: var(--dsw-accent, inherit);
+}
+
+.path:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.hint {
+  padding: 8px 0;
+  color: var(--dsw-text-tertiary, inherit);
+  font-size: 12px;
+}

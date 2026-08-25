@@ -1,0 +1,79 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--dsw-border, rgba(128, 128, 128, 0.25));
+  flex: none;
+}
+
+.rootLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--dsw-text-secondary, inherit);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex: none;
+}
+
+.notice {
+  font-size: 12px;
+  color: var(--dsw-accent, inherit);
+}
+
+.button {
+  padding: 2px 8px;
+  border: 1px solid var(--dsw-border, rgba(128, 128, 128, 0.35));
+  border-radius: 4px;
+  background: transparent;
+  color: var(--dsw-text-primary, inherit);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--dsw-accent, inherit);
+  color: var(--dsw-accent, inherit);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.tree {
+  flex: none;
+  width: 300px;
+  min-width: 180px;
+  max-width: 45%;
+  overflow: auto;
+  border-right: 1px solid var(--dsw-border, rgba(128, 128, 128, 0.25));
+  padding: 4px 0;
+}
+
+.empty {
+  margin: auto;
+  color: var(--dsw-text-tertiary, inherit);
+  font-size: 13px;
+}

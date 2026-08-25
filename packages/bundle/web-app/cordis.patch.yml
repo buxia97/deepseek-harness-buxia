@@ -84,6 +84,12 @@
     - id: session-stats
       name: '@deepseek-ai/dsh-session-stats'
 
+    # Automatic bug-solving skill learning: watches live sessions for solved
+    # problem episodes and distills them into user-level skills under
+    # $DSH_HOME/skills so every future project session can auto-invoke them.
+    - id: auto-learn
+      name: '@deepseek-ai/dsh-auto-learn'
+
     # Resolve bind host, SSH launch, and display once at boot, then mount the
     # matching dual-face directory picker. Mount -native or -browse directly in
     # an overlay to pin the interaction.
@@ -272,6 +278,16 @@
 
     - id: ui-trajectory
       name: '@deepseek-ai/dsh-client-ui-trajectory'
+
+    # Project file explorer: the「项目文件」conversation view tab plus the
+    # /project-files webserver surface (directory tree + bounded file reads).
+    - id: ui-project-files
+      name: '@deepseek-ai/dsh-client-ui-project-files'
+
+    # Per-turn changed-file tracker: the「本次改动」view tab + composer dock
+    # over the /turn-changes webserver surface (git/fs snapshot diff).
+    - id: ui-turn-changes
+      name: '@deepseek-ai/dsh-client-ui-turn-changes'
 
 # ── the agent plane moves behind agent presets ─────────────────────────────
 #

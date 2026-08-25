@@ -179,6 +179,27 @@ export default defineConfig({
         // harness the jsdom lane doesn't cover yet. TODO(gui): cover and
         // remove as the client test lane matures.
         'packages/client/ui-trajectory/src/*',
+        // Project-files view round: component branches (tree loading/error
+        // states, preview error/binary arms) and the webserver route +
+        // registration entries need the same maturing GUI lane; the host
+        // backend and the browser pure logic are gated normally. TODO(gui):
+        // cover and remove with the client test lane above.
+        'packages/client/ui-project-files/src/client/ProjectFilesView.tsx',
+        'packages/client/ui-project-files/src/client/FileTree.tsx',
+        'packages/client/ui-project-files/src/client/FilePreview.tsx',
+        'packages/client/ui-project-files/src/client/index.ts',
+        'packages/client/ui-project-files/src/index.ts',
+        'packages/client/ui-project-files/src/invariant.ts',
+        // Turn-changes round: component branches (turn list, dock states) and
+        // the route + registration entries need the same maturing GUI lane;
+        // the host snapshot/diff engine and the browser pure logic are gated
+        // normally. TODO(gui): cover and remove with the client test lane above.
+        'packages/client/ui-turn-changes/src/client/TurnChangesView.tsx',
+        'packages/client/ui-turn-changes/src/client/TurnChangesDock.tsx',
+        'packages/client/ui-turn-changes/src/client/use-turn-changes.ts',
+        'packages/client/ui-turn-changes/src/client/index.ts',
+        'packages/client/ui-turn-changes/src/index.ts',
+        'packages/client/ui-turn-changes/src/invariant.ts',
         // Trajectory's compact Markdown projection retains deferred branch coverage.
         'packages/client/ui-primitives/src/markdown/plain-text.ts',
         'packages/client/ui-user-questions/src/client/QuestionComposer.tsx',

@@ -1,0 +1,104 @@
+.branch {
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  white-space: nowrap;
+}
+
+.toggle {
+  flex: none;
+  width: 16px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--dsw-text-secondary, inherit);
+  cursor: pointer;
+  font-size: 10px;
+  line-height: 20px;
+}
+
+.toggle:hover {
+  color: var(--dsw-text-primary, inherit);
+}
+
+.label,
+.fileName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: none;
+  background: transparent;
+  color: var(--dsw-text-primary, inherit);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.label:hover,
+.fileName:hover {
+  color: var(--dsw-accent, inherit);
+}
+
+.fileRow {
+  cursor: default;
+}
+
+.selected {
+  background: color-mix(in srgb, var(--dsw-accent, #4f8cff) 18%, transparent);
+  border-radius: 4px;
+}
+
+.dirIcon,
+.fileIcon {
+  flex: none;
+  font-size: 12px;
+}
+
+.size {
+  margin-left: auto;
+  padding-right: 8px;
+  color: var(--dsw-text-tertiary, inherit);
+  font-size: 11px;
+}
+
+.insert {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  padding: 0;
+  border: 1px solid var(--dsw-border, rgba(128, 128, 128, 0.35));
+  border-radius: 3px;
+  background: transparent;
+  color: var(--dsw-text-tertiary, inherit);
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 16px;
+  opacity: 0;
+}
+
+.row:hover .insert,
+.insert:focus-visible {
+  opacity: 1;
+}
+
+.insert:hover {
+  border-color: var(--dsw-accent, inherit);
+  color: var(--dsw-accent, inherit);
+}
+
+.children {
+  margin-left: 8px;
+}
+
+.hint {
+  padding: 2px 8px 2px 22px;
+  color: var(--dsw-text-tertiary, inherit);
+  font-size: 12px;
+}
